@@ -1,11 +1,12 @@
 //! Pattern: Strategy - the format `deb` behind `SystemFormat` ([`DebFormat`]): the lines for `dpkg` and `apt-get`, and
 //! reading what they answer.
 
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{PackageName, Version};
-use fs_lib_package_command::{Prepared, State, SystemFormat, refusal};
+use fs_lib_package_command::{Prepared, State, SystemFormat, Together, refusal};
 use fs_lib_system_program::{Commander, Ended, PrivateFile, run_as_root};
 
 const DPKG: &str = "/usr/bin/dpkg";
@@ -85,11 +86,28 @@ impl DebFormat {
         succeeded("apt-get", &ended)
     }
 
+    /// ONE run of `apt-get` for all `files`: one transaction of the system, one confirmation.
+    fn install_files(&self, files: &[&str]) -> Result<(), Refusal> {
+        let mut args = vec!["install", "-y", "--no-remove"];
+        args.extend_from_slice(files);
+        self.apt(&args)
+    }
+
     pub(crate) fn owner_of(&self, path: &Path) -> Option<String> {
         let path = std::path::absolute(path).ok()?;
         let ended = self.ask(DPKG, &["-S", path.to_str()?]).ok()?;
         let text = ended.out.trim();
         (ended.code == Some(0) && !text.is_empty()).then(|| text.to_owned())
+    }
+}
+
+impl Together for DebFormat {
+    fn install(&self, files: &[&OsStr]) -> Result<(), Refusal> {
+        let files = files
+            .iter()
+            .map(|f| f.to_str().ok_or_else(|| failed("path-not-utf8")))
+            .collect::<Result<Vec<_>, _>>()?;
+        self.install_files(&files)
     }
 }
 
@@ -139,6 +157,10 @@ impl SystemFormat for DebFormat {
 
     /// Only a name that is installed exactly so comes here (`apt-get` would read an unknown name with a `.` as a pattern
     /// and remove everything that matches).
+    fn together(&self) -> Option<&dyn Together> {
+        Some(self)
+    }
+
     fn remove(&self, name: &PackageName) -> Result<(), Refusal> {
         self.apt(&["remove", "-y", name.as_str()])
     }
@@ -172,6 +194,10 @@ impl Prepared for Waiting<'_> {
     /// `apt-get` treats an argument that contains a `/` as a file; the private file has an absolute path.
     /// `--no-remove`: unlike dnf, apt would otherwise take conflicting packages away without asking.
     fn install(&self) -> Result<(), Refusal> {
-        self.of.apt(&["install", "-y", "--no-remove", self.path()?])
+        self.of.install_files(&[self.path()?])
+    }
+
+    fn operand(&self) -> Option<&OsStr> {
+        Some(self.file.path().as_os_str())
     }
 }
