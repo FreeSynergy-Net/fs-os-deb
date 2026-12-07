@@ -2,11 +2,13 @@
 
 The OS object of the format `deb`, key `deb`, behind the trait `OsBackend` of `fs-interfaces`.
 
-Built with `Deb::new(dir, stage)`; `dir` is a private folder for the file handed to `apt-get`. By command it serves:
+Built with `Deb::new(dir, stage)`; `dir` is a private folder for the file handed to `apt-get`. It serves `package.install`, `package.update`, `package.restore` and `package.uninstall`. What these commands mean (arguments, the proof of the bytes, the way back) is `fs-lib-package-command`; the start of `dpkg`, `apt-get` and `pkexec` and the private file are `fs-lib-system-program`. Here is only the format:
 
-- `package.install`, `package.update`: record = package name, arguments `version`, `digest` (SHA-256 of the checked file) and optionally `source` (not used). The bytes and their proof (`Verified`) are taken from the `Stage`, never from the command; they are measured, written to the private folder (`0700`/`0600`), installed with `pkexec apt-get install --no-remove`, and the file is removed. Withdrawing the staged file cancels until `apt-get` starts.
-- `package.restore`: record = name, argument `version` = the version that was active before. It is bound to what this object itself replaced (kept in memory, used up by a way back). A system that already is as asked stays as it is. The only change a way back makes: without `version`, after an install where nothing was, the package is removed again. Everything else answers `not-restored`: going back to an older version is the person's decision.
-- `package.uninstall`: record = name; `pkexec apt-get remove`, only for a package installed under exactly that name. The person's data is not touched.
+- install: the file is written to the private folder, `dpkg-deb -f` says what it holds (it must be the named package and upstream version), `pkexec apt-get install --no-remove` installs it, the file is removed. Afterwards the system must be at that version.
+- way back: without `version`, after an install where nothing was, the package is removed again. Going back to an older version is the person's decision: `not-restored`.
+- uninstall: `pkexec apt-get remove`, only for a package installed under exactly that name; it must be gone afterwards. The person's data is not touched.
+
+Every program is named with its absolute path. Reading a real `.deb` is not yet proven on a Debian system.
 
 Also: `installed_version(name)`, `owner_of(path)`. It fits a Linux host whose `os-release.id` facts (words of `ID` and `ID_LIKE`) name a system with `apt-get`.
 
