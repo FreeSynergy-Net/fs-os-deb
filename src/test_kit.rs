@@ -5,16 +5,18 @@ use std::fs;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 
-use fs_interfaces::module::{Actor, Applied, Caller, Connection, Context as Who, Refusal};
-use fs_interfaces::object::{Command, OsBackend, Stamped};
-use fs_interfaces::owner::fake::sample;
 use fs_kernel_catalogs::software::{PackageName, Version};
+use fs_kernel_interfaces::module::{Actor, Applied, Caller, Connection, Context as Who, Refusal};
+use fs_kernel_interfaces::object::{
+    CheckedName as _, Command, CommandKey, KindName, OsBackend, Stamped,
+};
+use fs_kernel_interfaces::owner::fake::sample;
 use fs_kernel_signing::{Digest, Stage};
+use fs_kernel_types::Utc;
 use fs_lib_package_command::fake::{Collecting, Shelf, Subject};
 use fs_lib_package_command::{Bounds, Packages};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
-use fs_types::Utc;
 
 use crate::Deb;
 
@@ -191,12 +193,17 @@ impl Bench {
         let args = [("version", "1.0.0"), ("digest", digest.as_str())];
         self.send("package.install", &args)
             .map(|_| ())
-            .map_err(|r| r.detail)
+            .map_err(|r| r.detail().to_owned())
     }
 }
 
 fn stamped(from: Option<&Connection>, record: &str, key: &str, args: &[(&str, &str)]) -> Stamped {
-    let mut command = Command::new("Package", "Update", key).on(record);
+    let mut command = Command::new(
+        KindName::parse("Package").expect("a kind name"),
+        "Update",
+        &CommandKey::parse(key).expect("a command key"),
+    )
+    .on(record);
     for (path, text) in args {
         command = command.arg(path, text);
     }

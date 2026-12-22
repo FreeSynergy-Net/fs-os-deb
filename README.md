@@ -1,6 +1,6 @@
 # fs-os-deb
 
-The OS object of the format `deb`, key `deb`, behind the trait `OsBackend` of `fs-interfaces`.
+The OS object of the format `deb`, key `deb`, behind the trait `OsBackend` of `fs-kernel-interfaces`.
 
 Built with `Deb::new(dir, stage)`; `dir` is a private folder for the file handed to `apt-get`. It serves `package.install`, `package.update`, `package.restore` and `package.uninstall`. What these commands mean (arguments, the proof of the bytes, the way back) is `fs-lib-package-command`; the start of `dpkg`, `apt-get` and `pkexec` and the private file are `fs-lib-system-program`. Here is only the format:
 

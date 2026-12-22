@@ -4,19 +4,15 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use fs_interfaces::module::Refusal;
 use fs_kernel_catalogs::software::{PackageName, Version};
-use fs_lib_package_command::{Prepared, State, SystemFormat, Together, refusal};
+use fs_kernel_interfaces::module::Refusal;
+use fs_lib_package_command::{Prepared, State, SystemFormat, Together, failed};
 use fs_lib_system_program::{Commander, Ended, PrivateFile, run_as_root};
 
 const DPKG: &str = "/usr/bin/dpkg";
 const QUERY: &str = "/usr/bin/dpkg-query";
 const READ: &str = "/usr/bin/dpkg-deb";
 const APT: &str = "/usr/bin/apt-get";
-
-fn failed(detail: &str) -> Refusal {
-    refusal("failed", 500, detail)
-}
 
 fn succeeded(program: &str, ended: &Ended) -> Result<(), Refusal> {
     if ended.code == Some(0) {

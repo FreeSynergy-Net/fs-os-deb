@@ -2,9 +2,9 @@
 //! object.
 use std::path::Path;
 
-use fs_interfaces::module::{Connection, Value};
-use fs_interfaces::object::{Host, Keyed, OsBackend};
 use fs_kernel_catalogs::software::Version;
+use fs_kernel_interfaces::module::{Connection, Value};
+use fs_kernel_interfaces::object::{Host, Keyed, OsBackend};
 use fs_lib_package_command::fake::{conformance, transaction_conformance};
 
 use crate::test_kit::{Bench, name};
@@ -40,7 +40,7 @@ fn the_files_of_a_transaction_are_one_run_as_root() {
         ];
         // without a connection nothing is noted
         let refused = bench.send("package.install", &args).unwrap_err();
-        assert_eq!(refused.detail, "no-connection");
+        assert_eq!(refused.detail(), "no-connection");
         bench.send_on(&me, name, "package.install", &args).unwrap();
     }
     assert!(bench.as_root().is_empty() && bench.clean());
@@ -160,13 +160,13 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     // removed, its configuration left behind: not installed
     says(0, "rc |1.0.0\n");
     let refused = bench.send("package.uninstall", &[]).unwrap_err();
-    assert_eq!(refused.detail, "not-installed");
+    assert_eq!(refused.detail(), "not-installed");
     // half installed: there, with a version that does not count
     says(0, "iF |1.0.0\n");
     assert_eq!(bench.object.installed_version(&name()), None);
     says(2, "");
     let refused = bench.send("package.uninstall", &[]).unwrap_err();
-    assert_eq!(refused.detail, "dpkg-query: boom");
+    assert_eq!(refused.detail(), "dpkg-query: boom");
     says(0, "tasks: /usr/bin/tasks\n");
     assert_eq!(
         bench.object.owner_of(Path::new("/usr/bin/tasks")),
@@ -198,5 +198,5 @@ fn it_fits_a_linux_with_apt_and_serves_five_commands() {
     }
     assert!(!bench.object.serves("files.list"));
     let refused = bench.send("files.list", &[]).unwrap_err();
-    assert_eq!(refused.status, 501);
+    assert_eq!(refused.status().code(), 501);
 }
