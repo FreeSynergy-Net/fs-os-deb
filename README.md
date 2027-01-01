@@ -1,3 +1,5 @@
+OBSOLETE: replaced by fs-os-linux. Kept only to analyse until fs-os-linux serves deb on a Debian system. Never build on it, never fix it.
+
 # fs-os-deb
 
 The OS object of the format `deb`, key `deb`, behind the trait `OsBackend` of `fs-kernel-interfaces`.
